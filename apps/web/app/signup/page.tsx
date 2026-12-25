@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { config } from "@medstore/core";
+import { config, isPathSiteMode } from "@medstore/core";
 import { IconCross } from "@/components/icons";
 import { SignupForm } from "./SignupForm";
 
@@ -18,7 +18,7 @@ export default function SignupPage() {
           <p className="mt-1 text-sm text-muted-foreground">Set up your medical store, personal website & QR code in two minutes</p>
         </div>
         <div className="card p-6 shadow-xs">
-          <SignupForm siteRoot={config.siteRoot()} />
+          <SignupForm siteRoot={config.siteRoot()} appHost={config.appHost()} pathMode={isPathSiteMode()} />
         </div>
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Already have an account?{" "}

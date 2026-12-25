@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isPathSiteMode } from "@medstore/core";
 import { one, sql, withTenant } from "@medstore/db";
 import { getCustomer, getStore } from "@/lib/customer";
 import { ORDER_STATUS_LABEL, dateTimeIN, inr, shortQty } from "@/lib/format";
@@ -18,7 +19,7 @@ export default async function OrderStatus({ params, searchParams }: { params: Pr
   if (!customer) {
     return (
       <p className="py-10 text-center">
-        <Link href="/orders" className="underline">
+        <Link href={`${isPathSiteMode() ? `/site/${tenant}` : ""}/orders`} className="underline">
           Log in
         </Link>{" "}
         to see this order.
@@ -105,7 +106,7 @@ export default async function OrderStatus({ params, searchParams }: { params: Pr
         </li>
       </ul>
       {o.status === "NEW" ? <CancelMine slug={tenant} id={id} /> : null}
-      <Link href="/orders" className="mt-6 inline-block text-sm underline">
+      <Link href={`${isPathSiteMode() ? `/site/${tenant}` : ""}/orders`} className="mt-6 inline-block text-sm underline">
         All my orders
       </Link>
     </div>

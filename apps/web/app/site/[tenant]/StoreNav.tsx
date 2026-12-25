@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "./cart-store";
+import { useStoreBase } from "./store-path";
 
 interface Props {
   slug: string;
@@ -23,6 +24,8 @@ function CrossIcon({ className = "h-5 w-5" }: { className?: string }) {
 
 export function StoreNav(p: Props) {
   const path = usePathname();
+  const base = useStoreBase(p.slug);
+  const homeHref = base || "/";
   const { items } = useCart(p.slug);
   const [open, setOpen] = useState(false);
 
@@ -46,7 +49,7 @@ export function StoreNav(p: Props) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-4 sm:h-[72px]">
           {/* Left: Brand Logo */}
-          <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3" onClick={() => setOpen(false)}>
+          <Link href={homeHref} className="group flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3" onClick={() => setOpen(false)}>
             {p.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -72,16 +75,16 @@ export function StoreNav(p: Props) {
             aria-label="Primary Navigation"
             className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-slate-100/80 p-1 md:flex"
           >
-            <Link href={isHome ? "#home" : "/"} className={navLinkCls(isHome)}>
+            <Link href={isHome ? "#home" : homeHref} className={navLinkCls(isHome)}>
               Home
             </Link>
-            <Link href={isHome ? "#license-details" : "/licence"} className={navLinkCls(isLicence)}>
+            <Link href={isHome ? "#license-details" : `${base}/licence`} className={navLinkCls(isLicence)}>
               License Details
             </Link>
-            <Link href={isHome ? "#pharmacists" : "/#pharmacists"} className={navLinkCls(false)}>
+            <Link href={isHome ? "#pharmacists" : `${base}/#pharmacists`} className={navLinkCls(false)}>
               Pharmacists
             </Link>
-            <Link href={isHome ? "#medicines" : "/#medicines"} className={navLinkCls(false)}>
+            <Link href={isHome ? "#medicines" : `${base}/#medicines`} className={navLinkCls(false)}>
               Medicines
             </Link>
             <Link href="#contact" className={navLinkCls(false)}>
@@ -93,7 +96,7 @@ export function StoreNav(p: Props) {
           <div className="flex shrink-0 items-center gap-2">
             {items.length > 0 ? (
               <Link
-                href="/cart"
+                href={`${base}/cart`}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-[#067a3e] transition hover:bg-emerald-100 sm:text-sm"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -139,16 +142,16 @@ export function StoreNav(p: Props) {
       {/* Mobile Dropdown Navigation */}
       {open ? (
         <div className="space-y-1 border-t border-slate-100 bg-white px-4 pt-2 pb-4 shadow-lg md:hidden">
-          <Link href="/" onClick={() => setOpen(false)} className="store-brand-soft-bg store-brand-text block rounded-xl px-3 py-2.5 text-sm font-semibold">
+          <Link href={homeHref} onClick={() => setOpen(false)} className="store-brand-soft-bg store-brand-text block rounded-xl px-3 py-2.5 text-sm font-semibold">
             Home
           </Link>
-          <Link href={isHome ? "#license-details" : "/licence"} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <Link href={isHome ? "#license-details" : `${base}/licence`} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
             License Details
           </Link>
-          <Link href={isHome ? "#pharmacists" : "/#pharmacists"} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <Link href={isHome ? "#pharmacists" : `${base}/#pharmacists`} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Pharmacists
           </Link>
-          <Link href={isHome ? "#medicines" : "/#medicines"} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <Link href={isHome ? "#medicines" : `${base}/#medicines`} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Medicines
           </Link>
           <Link href="#contact" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatINR } from "@medstore/calc";
-import { publicStock } from "@medstore/core";
+import { isPathSiteMode, publicStock } from "@medstore/core";
 import { withTenant } from "@medstore/db";
 import { getStore } from "@/lib/customer";
 import { AddToCart, Availability } from "../../ui";
@@ -14,7 +14,7 @@ export default async function MedicinePage({ params }: { params: Promise<{ tenan
   if (!item) notFound();
   return (
     <article className="mx-auto max-w-xl px-4 py-8">
-      <Link href="/" className="text-sm text-slate-500 hover:underline">
+      <Link href={isPathSiteMode() ? `/site/${tenant}` : "/"} className="text-sm text-slate-500 hover:underline">
         ← All medicines
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">{item.name}</h1>

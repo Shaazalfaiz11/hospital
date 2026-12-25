@@ -7,6 +7,7 @@ import { getJson, toast, uploadFile, useRun } from "@/lib/client";
 import { placeOrderAction } from "../actions";
 import { useCart } from "../cart-store";
 import { LoginBox } from "../LoginBox";
+import { useStoreBase } from "../store-path";
 import type { StoreItem } from "../ui";
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 
 export function Checkout(p: Props) {
   const router = useRouter();
+  const base = useStoreBase(p.slug);
   const cart = useCart(p.slug);
   const { run, pending } = useRun();
   const [live, setLive] = useState<Map<string, StoreItem>>(new Map());
@@ -37,7 +39,7 @@ export function Checkout(p: Props) {
 
   useEffect(() => {
     if (!ids) return;
-    getJson<{ items: StoreItem[] }>(`/api/stock?ids=${ids}`)
+    getJson<{ items: StoreItem[] }>(`${base}/api/stock?ids=${ids}`)
       .then((r) => setLive(new Map(r.items.map((i) => [i.id, i]))))
       .catch(() => {});
   }, [ids]);
@@ -56,7 +58,7 @@ export function Checkout(p: Props) {
     return (
       <div className="py-16 text-center">
         <p className="text-slate-600">Your cart is empty.</p>
-        <Link href="/" className="mt-3 inline-block underline">
+        <Link href={base || "/"} className="mt-3 inline-block underline">
           Browse medicines
         </Link>
       </div>
@@ -87,7 +89,7 @@ export function Checkout(p: Props) {
           refresh: false,
           onOk: (d) => {
             cart.clear();
-            router.push(`/orders/${d.orderId}?placed=1`);
+            router.push(`${base}/orders/${d.orderId}?placed=1`);
           },
         },
       );

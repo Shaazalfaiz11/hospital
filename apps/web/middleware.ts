@@ -37,8 +37,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  const pathMode = process.env.SITE_PATH_MODE === "true" || root.endsWith(".onrender.com") || root.endsWith(".vercel.app");
   if (host === appHost || host === root || host.startsWith("127.0.0.1") || host === `localhost`) {
-    if (path.startsWith("/site/") || path.startsWith("/admin")) return new NextResponse("Not found", { status: 404 });
+    if (path.startsWith("/admin")) return new NextResponse("Not found", { status: 404 });
+    if (path.startsWith("/site/")) return pathMode ? NextResponse.next() : new NextResponse("Not found", { status: 404 });
     return NextResponse.next();
   }
 

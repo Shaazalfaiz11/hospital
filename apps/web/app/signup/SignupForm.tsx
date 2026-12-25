@@ -12,7 +12,7 @@ const STATES: [string, string][] = [
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 30);
 
-export function SignupForm({ siteRoot }: { siteRoot: string }) {
+export function SignupForm({ siteRoot, appHost, pathMode }: { siteRoot: string; appHost?: string; pathMode?: boolean }) {
   const { run, pending } = useRun();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -64,6 +64,7 @@ export function SignupForm({ siteRoot }: { siteRoot: string }) {
       <label className="col-span-2 block">
         <span className="label">Personal website & QR link</span>
         <div className="flex items-center gap-1">
+          {pathMode ? <span className="text-sm whitespace-nowrap text-slate-500">{appHost ?? siteRoot}/site/</span> : null}
           <input
             className="input"
             required
@@ -76,14 +77,14 @@ export function SignupForm({ siteRoot }: { siteRoot: string }) {
               setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
             }}
           />
-          <span className="text-sm whitespace-nowrap text-slate-500">.{siteRoot}</span>
+          {!pathMode ? <span className="text-sm whitespace-nowrap text-slate-500">.{siteRoot}</span> : null}
         </div>
         {shownSlug ? (
           <div className="mt-1 text-xs">
             {slugState.checking ? (
               <span className="text-slate-500">Checking availability…</span>
             ) : slugState.available === true ? (
-              <span className="text-emerald-700">Available · your QR code will open {shownSlug}.{siteRoot}</span>
+              <span className="text-emerald-700">Available · your QR code will open {pathMode ? `${appHost ?? siteRoot}/site/${shownSlug}` : `${shownSlug}.${siteRoot}`}</span>
             ) : slugState.available === false ? (
               <span className="text-red-700">{slugState.reason ?? "Not available"}</span>
             ) : (

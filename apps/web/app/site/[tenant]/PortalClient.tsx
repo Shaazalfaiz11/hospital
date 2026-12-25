@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatINR, formatQty } from "@medstore/calc";
 import { getJson, toast } from "@/lib/client";
 import { useCart, type CartItem } from "./cart-store";
+import { useStoreBase } from "./store-path";
 import type { StoreItem } from "./ui";
 
 interface LicenceInfo {
@@ -66,6 +67,7 @@ function StockBadge({ a }: { a: StoreItem["availability"] }) {
 }
 
 export function PortalClient(p: Props) {
+  const base = useStoreBase(p.slug);
   const cart = useCart(p.slug);
   const [searchInput, setSearchInput] = useState("");
   const [searchMatches, setSearchMatches] = useState<StoreItem[]>([]);
@@ -114,7 +116,7 @@ export function PortalClient(p: Props) {
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await getJson<{ items: StoreItem[] }>(`/api/stock?q=${encodeURIComponent(term)}`, { signal: ac.signal });
+        const res = await getJson<{ items: StoreItem[] }>(`${base}/api/stock?q=${encodeURIComponent(term)}`, { signal: ac.signal });
         if (!ac.signal.aborted) {
           setSearchMatches(res.items);
           setShowResults(true);

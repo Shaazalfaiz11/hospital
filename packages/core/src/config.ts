@@ -10,5 +10,18 @@ export const config = {
   repoRoot: () => process.env.REPO_ROOT ?? path.resolve(process.cwd(), "../.."),
 };
 
-export const siteUrl = (slug: string, p = "/") => `${config.scheme()}://${slug}.${config.siteRoot()}${p}`;
+/** True on hosts without wildcard subdomains (e.g. *.onrender.com), so stores live at /site/{slug}. */
+export const isPathSiteMode = () => {
+  if (process.env.SITE_PATH_MODE === "true") return true;
+  const root = config.siteRoot().toLowerCase();
+  return root.endsWith(".onrender.com") || root.endsWith(".vercel.app");
+};
+
+export const siteUrl = (slug: string, p = "/") => {
+  const rel = p.startsWith("/") ? p : `/${p}`;
+  if (isPathSiteMode()) {
+    return `${config.scheme()}://${config.appHost()}/site/${slug}${rel === "/" ? "" : rel}`;
+  }
+  return `${config.scheme()}://${slug}.${config.siteRoot()}${rel}`;
+};
 export const appUrl = (p = "/") => `${config.scheme()}://${config.appHost()}${p}`;

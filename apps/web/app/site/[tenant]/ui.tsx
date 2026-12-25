@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatINR, formatQty } from "@medstore/calc";
 import { getJson, toast } from "@/lib/client";
 import { useCart, type CartItem } from "./cart-store";
+import { useStoreBase } from "./store-path";
 
 export interface StoreItem {
   id: string;
@@ -38,9 +39,10 @@ export const CARD_TINTS: Record<string, { bg: string; fg: string; pill: string }
 };
 
 export function CartLink({ slug }: { slug: string }) {
+  const base = useStoreBase(slug);
   const { items } = useCart(slug);
   return (
-    <Link href="/cart" className="inline-flex items-center gap-1.5 rounded-full bg-[#24aeb1] px-4 py-2 text-sm font-semibold text-white">
+    <Link href={`${base}/cart`} className="inline-flex items-center gap-1.5 rounded-full bg-[#24aeb1] px-4 py-2 text-sm font-semibold text-white">
       Cart{items.length ? ` (${items.length})` : ""}
     </Link>
   );
@@ -131,12 +133,13 @@ export function AddToCart({ slug, item, big }: { slug: string; item: StoreItem; 
 
 /** Crisp Medilazar-style product card */
 export function ProductCard({ slug, item, color = "cyan" }: { slug: string; item: StoreItem; color?: string }) {
+  const base = useStoreBase(slug);
   const tint = CARD_TINTS[color] ?? CARD_TINTS.cyan;
   return (
     <article className="group flex h-full flex-col rounded-lg bg-white p-3.5 transition hover:shadow-[0_8px_24px_rgba(29,42,56,0.08)]">
       {/* Square visual frame */}
       <div className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md ${tint.bg}`}>
-        <Link href={`/m/${item.id}`} className="flex h-full w-full items-center justify-center">
+        <Link href={`${base}/m/${item.id}`} className="flex h-full w-full items-center justify-center">
           <span className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm transition group-hover:scale-105 ${tint.fg}`}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-8 w-8">
               <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
@@ -155,7 +158,7 @@ export function ProductCard({ slug, item, color = "cyan" }: { slug: string; item
         </div>
         {/* Top-right circular view icon (Medilazar style) */}
         <Link
-          href={`/m/${item.id}`}
+          href={`${base}/m/${item.id}`}
           title="View medicine details"
           aria-label={`View ${item.name}`}
           className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-[#f3f5f9] bg-white text-[#1d2a38] shadow-2xs transition hover:bg-[#24aeb1] hover:text-white"
@@ -172,7 +175,7 @@ export function ProductCard({ slug, item, color = "cyan" }: { slug: string; item
         <div className="text-[12px] text-[#7d879c]">
           {[item.category, item.manufacturer].filter(Boolean).join(", ") || "Pharmacy"}
         </div>
-        <Link href={`/m/${item.id}`} className="mt-1 line-clamp-2 text-[16px] leading-snug font-semibold text-[#1d2a38] hover:text-[#24aeb1]">
+        <Link href={`${base}/m/${item.id}`} className="mt-1 line-clamp-2 text-[16px] leading-snug font-semibold text-[#1d2a38] hover:text-[#24aeb1]">
           {item.name}
         </Link>
         {item.generic || item.strength ? (
@@ -221,6 +224,7 @@ export function StoreSearch({
   selectedCategory?: string;
   onSelectCategory?: (cat: string) => void;
 }) {
+  const base = useStoreBase(slug);
   const [localQ, setLocalQ] = useState("");
   const [localCat, setLocalCat] = useState("ALL");
   const q = query !== undefined ? query : localQ;
@@ -238,7 +242,7 @@ export function StoreSearch({
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        setItems((await getJson<{ items: StoreItem[] }>(`/api/stock?q=${encodeURIComponent(term)}`, { signal: ac.signal })).items);
+        setItems((await getJson<{ items: StoreItem[] }>(`${base}/api/stock?q=${encodeURIComponent(term)}`, { signal: ac.signal })).items);
       } catch {
       } finally {
         if (!ac.signal.aborted) setLoading(false);

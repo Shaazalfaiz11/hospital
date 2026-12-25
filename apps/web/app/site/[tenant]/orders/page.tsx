@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isPathSiteMode } from "@medstore/core";
 import { rows, sql, withTenant } from "@medstore/db";
 import { getCustomer, getStore } from "@/lib/customer";
 import { ORDER_STATUS_LABEL, dateTimeIN, inr } from "@/lib/format";
@@ -35,7 +36,7 @@ export default async function MyOrders({ params }: { params: Promise<{ tenant: s
       {list.length === 0 ? (
         <p className="py-10 text-center text-slate-500">
           No orders yet.{" "}
-          <Link href="/" className="underline">
+          <Link href={isPathSiteMode() ? `/site/${tenant}` : "/"} className="underline">
             Start shopping
           </Link>
         </p>
@@ -43,7 +44,7 @@ export default async function MyOrders({ params }: { params: Promise<{ tenant: s
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {list.map((o) => (
             <li key={o.id}>
-              <Link href={`/orders/${o.id}`} className="flex items-center justify-between p-3 hover:bg-slate-50">
+              <Link href={`${isPathSiteMode() ? `/site/${tenant}` : ""}/orders/${o.id}`} className="flex items-center justify-between p-3 hover:bg-slate-50">
                 <div>
                   <div className="font-medium">{o.order_no}</div>
                   <div className="text-xs text-slate-500">{dateTimeIN(o.created_at)}</div>
