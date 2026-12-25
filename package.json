@@ -4,7 +4,9 @@
   "packageManager": "pnpm@11.21.0",
   "scripts": {
     "dev": "turbo run dev",
-    "start": "turbo run start",
+    "start": "pnpm --filter @medstore/web start",
+    "start:worker": "pnpm --filter @medstore/worker start",
+    "start:all": "turbo run start",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
