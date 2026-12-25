@@ -4,6 +4,7 @@ import { IconCross } from "@/components/icons";
 import { SignupForm } from "./SignupForm";
 
 export const metadata = { title: "Create your pharmacy" };
+export const dynamic = "force-dynamic";
 
 export default function SignupPage() {
   return (
