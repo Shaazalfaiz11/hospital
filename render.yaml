@@ -32,12 +32,16 @@ services:
         value: gemini
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      - key: GEMINI_THINKING
+        value: medium
       # Set these in the Render dashboard (never commit real secrets)
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_DIRECT
         sync: false
       - key: AUTH_SECRET
+        sync: false
+      - key: PLATFORM_ADMINS
         sync: false
       - key: APP_HOST
         sync: false
@@ -59,13 +63,9 @@ services:
         sync: false
       - key: MSG91_AUTH_KEY
         sync: false
-      - key: MSG91_SENDER_ID
+      - key: MSG91_OTP_TEMPLATE_ID
         sync: false
-      - key: MSG91_TEMPLATE_OTP
-        sync: false
-      - key: MSG91_TEMPLATE_ORDER
-        sync: false
-      - key: MSG91_TEMPLATE_LOW_STOCK
+      - key: MSG91_STATUS_TEMPLATE_ID
         sync: false
 
   - type: worker
@@ -97,12 +97,16 @@ services:
         value: gemini
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      - key: GEMINI_THINKING
+        value: medium
       # Same secrets as medstore-web
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_DIRECT
         sync: false
       - key: AUTH_SECRET
+        sync: false
+      - key: PLATFORM_ADMINS
         sync: false
       - key: APP_HOST
         sync: false
@@ -124,11 +128,7 @@ services:
         sync: false
       - key: MSG91_AUTH_KEY
         sync: false
-      - key: MSG91_SENDER_ID
+      - key: MSG91_OTP_TEMPLATE_ID
         sync: false
-      - key: MSG91_TEMPLATE_OTP
-        sync: false
-      - key: MSG91_TEMPLATE_ORDER
-        sync: false
-      - key: MSG91_TEMPLATE_LOW_STOCK
+      - key: MSG91_STATUS_TEMPLATE_ID
         sync: false
