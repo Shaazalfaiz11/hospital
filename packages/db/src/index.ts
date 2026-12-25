@@ -25,11 +25,41 @@ function createPool() {
   });
 }
 
-const g = globalThis as unknown as { __medstorePool?: pg.Pool };
-export const pool: pg.Pool = g.__medstorePool ?? createPool();
-if (process.env.NODE_ENV !== "production") g.__medstorePool = pool;
+const g = globalThis as unknown as { __medstorePool?: pg.Pool; __medstoreDb?: ReturnType<typeof drizzle<typeof schema>> };
 
-export const db = drizzle(pool, { schema });
+function getPool(): pg.Pool {
+  if (!g.__medstorePool) g.__medstorePool = createPool();
+  return g.__medstorePool;
+}
+
+function getDb() {
+  if (!g.__medstoreDb) g.__medstoreDb = drizzle(getPool(), { schema });
+  return g.__medstoreDb;
+}
+
+/**
+ * Lazy Proxies around pg.Pool and Drizzle db so importing @medstore/db during
+ * `next build` (when DATABASE_URL may not be injected yet) never throws at module load time.
+ */
+export const pool: pg.Pool = new Proxy({} as pg.Pool, {
+  get(_target, prop) {
+    const p = getPool();
+    const val = Reflect.get(p, prop, p);
+    return typeof val === "function" ? val.bind(p) : val;
+  },
+  set(_target, prop, value) {
+    return Reflect.set(getPool(), prop, value);
+  },
+});
+
+export const db: ReturnType<typeof drizzle<typeof schema>> = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+  get(_target, prop) {
+    const d = getDb();
+    const val = Reflect.get(d, prop, d);
+    return typeof val === "function" ? val.bind(d) : val;
+  },
+});
+
 export type DB = typeof db;
 export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 export type Executor = DB | Tx;
