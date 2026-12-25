@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: medstore_owner
+          POSTGRES_PASSWORD: medstore_owner
+          POSTGRES_DB: medstore
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U medstore_owner -d medstore"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://medstore_app:medstore_app@localhost:5432/medstore
+      DATABASE_URL_DIRECT: postgres://medstore_app:medstore_app@localhost:5432/medstore
+      DATABASE_URL_OWNER: postgres://medstore_owner:medstore_owner@localhost:5432/medstore
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      APP_HOST: app.localhost:3100
+      ADMIN_HOST: admin.localhost:3100
+      SITE_ROOT_DOMAIN: localhost:3100
+      PUBLIC_SCHEME: http
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_DIR: .data/uploads
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm typecheck
+      - name: Unit tests (money, GST, FEFO, quantities)
+        run: pnpm test
+
+      - name: Create the app role (RLS applies to it)
+        run: psql "$DATABASE_URL_OWNER" -c "CREATE ROLE medstore_app LOGIN PASSWORD 'medstore_app'"
+      - name: Migrate and seed
+        run: pnpm db:migrate && pnpm db:seed
+      - name: End-to-end business flow (rolled back)
+        run: pnpm --filter @medstore/core flow-check
+
+      - name: Production build
+        run: pnpm --filter @medstore/web build

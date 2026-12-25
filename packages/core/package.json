@@ -1,0 +1,36 @@
+{
+  "name": "@medstore/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
+    "flow-check": "tsx --env-file-if-exists=../../.env src/flow-check.ts",
+    "scan-check": "tsx --env-file-if-exists=../../.env src/scan-check.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/s3-request-presigner": "^3.1193.0",
+    "@google/genai": "^3.11.1",
+    "@medstore/calc": "workspace:*",
+    "@medstore/contracts": "workspace:*",
+    "@medstore/db": "workspace:*",
+    "pg-boss": "^12.43.0",
+    "sharp": "^0.35.6",
+    "uuid": "^14.0.3",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

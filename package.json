@@ -1,0 +1,22 @@
+{
+  "name": "medstore",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "start": "turbo run start",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @medstore/db generate",
+    "db:migrate": "pnpm --filter @medstore/db migrate",
+    "db:seed": "pnpm --filter @medstore/core seed",
+    "setup": "pnpm db:up && pnpm db:migrate && pnpm db:seed"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17",
+    "typescript": "5.9.3"
+  }
+}
