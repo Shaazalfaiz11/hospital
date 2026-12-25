@@ -1,7 +1,73 @@
-# Render Blueprint for MedStore background worker (pg-boss + Sharp + Gemini bill scanning + cron jobs).
-# Note: Next.js frontend + API routes live in apps/web (deploy on Vercel using apps/web/vercel.json).
-# Region matches Neon Postgres (ap-southeast-1 / Singapore) for minimal DB latency.
+# Render Blueprint for MedStore (full-stack web + background worker in Singapore,
+# next to Neon Postgres ap-southeast-1 for minimal DB latency and persistent SSE /api/events).
+# Note: Migrations are already applied on Neon; do NOT give DATABASE_URL_OWNER to runtime services.
 services:
+  - type: web
+    name: medstore-web
+    runtime: node
+    region: singapore
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/**
+        - pnpm-lock.yaml
+        - render.yaml
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @medstore/web exec next build
+    startCommand: pnpm --filter @medstore/web exec next start -H 0.0.0.0 -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Asia/Kolkata
+      - key: PUBLIC_SCHEME
+        value: https
+      - key: STORAGE_DRIVER
+        value: r2
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      # Set these in the Render dashboard (never commit real secrets)
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: APP_HOST
+        sync: false
+      - key: ADMIN_HOST
+        sync: false
+      - key: SITE_ROOT_DOMAIN
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_PRIVATE
+        sync: false
+      - key: R2_BUCKET_PUBLIC
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MSG91_AUTH_KEY
+        sync: false
+      - key: MSG91_SENDER_ID
+        sync: false
+      - key: MSG91_TEMPLATE_OTP
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER
+        sync: false
+      - key: MSG91_TEMPLATE_LOW_STOCK
+        sync: false
+
   - type: worker
     name: medstore-worker
     runtime: node
@@ -31,7 +97,7 @@ services:
         value: gemini
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
-      # Set these in the Render dashboard (never commit real secrets)
+      # Same secrets as medstore-web
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_DIRECT
