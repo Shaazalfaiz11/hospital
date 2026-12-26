@@ -1,6 +1,6 @@
 import { deflateSync } from "node:zlib";
 import QRCode from "qrcode";
-import { siteUrl } from "@medstore/core";
+import { siteUrl, storage } from "@medstore/core";
 import { one, sql } from "@medstore/db";
 import { staffRoute } from "@/lib/api";
 
@@ -37,7 +37,7 @@ function inRoundedRect(x: number, y: number, x0: number, y0: number, x1: number,
   return dx * dx + dy * dy <= r * r;
 }
 
-function renderQrSvg(url: string, brandHex: string): string {
+function renderQrSvg(url: string, brandHex: string, logoDataUri?: string | null): string {
   const qr = QRCode.create(url, { errorCorrectionLevel: "H" });
   const n = qr.modules.size;
   const margin = 2;
@@ -49,20 +49,40 @@ function renderQrSvg(url: string, brandHex: string): string {
     }
   }
   const center = total / 2;
-  const badge = total * 0.24;
-  const inner = total * 0.185;
+  const badge = total * 0.26;
+  const inner = total * 0.21;
   const armLen = inner * 0.62;
   const armThick = inner * 0.22;
+  const badgeX = (center - badge / 2).toFixed(2);
+  const badgeY = (center - badge / 2).toFixed(2);
+  const badgeR = (badge * 0.22).toFixed(2);
+  const innerX = (center - inner / 2).toFixed(2);
+  const innerY = (center - inner / 2).toFixed(2);
+  const innerR = (inner * 0.18).toFixed(2);
+
+  const centerMarkup = logoDataUri
+    ? [
+        `<defs><clipPath id="qr-logo-clip"><rect x="${innerX}" y="${innerY}" width="${inner.toFixed(2)}" height="${inner.toFixed(2)}" rx="${innerR}"/></clipPath></defs>`,
+        `<g shape-rendering="geometricPrecision">`,
+        `<rect x="${badgeX}" y="${badgeY}" width="${badge.toFixed(2)}" height="${badge.toFixed(2)}" rx="${badgeR}" fill="#ffffff" stroke="#e2e8f0" stroke-width="${(total * 0.008).toFixed(2)}"/>`,
+        `<image href="${logoDataUri}" x="${innerX}" y="${innerY}" width="${inner.toFixed(2)}" height="${inner.toFixed(2)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#qr-logo-clip)"/>`,
+        `</g>`,
+      ].join("")
+    : [
+        `<g shape-rendering="geometricPrecision">`,
+        `<rect x="${badgeX}" y="${badgeY}" width="${badge.toFixed(2)}" height="${badge.toFixed(2)}" rx="${badgeR}" fill="#ffffff" stroke="#e2e8f0" stroke-width="${(total * 0.008).toFixed(2)}"/>`,
+        `<rect x="${innerX}" y="${innerY}" width="${inner.toFixed(2)}" height="${inner.toFixed(2)}" rx="${innerR}" fill="${brandHex}"/>`,
+        `<rect x="${(center - armThick / 2).toFixed(2)}" y="${(center - armLen / 2).toFixed(2)}" width="${armThick.toFixed(2)}" height="${armLen.toFixed(2)}" rx="${(armThick * 0.18).toFixed(2)}" fill="#ffffff"/>`,
+        `<rect x="${(center - armLen / 2).toFixed(2)}" y="${(center - armThick / 2).toFixed(2)}" width="${armLen.toFixed(2)}" height="${armThick.toFixed(2)}" rx="${(armThick * 0.18).toFixed(2)}" fill="#ffffff"/>`,
+        `</g>`,
+      ].join("");
+
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges">`,
     `<rect width="${total}" height="${total}" fill="#ffffff"/>`,
     `<path d="${parts.join("")}" fill="#0f172a"/>`,
-    `<g shape-rendering="geometricPrecision">`,
-    `<rect x="${(center - badge / 2).toFixed(2)}" y="${(center - badge / 2).toFixed(2)}" width="${badge.toFixed(2)}" height="${badge.toFixed(2)}" rx="${(badge * 0.22).toFixed(2)}" fill="#ffffff" stroke="#e2e8f0" stroke-width="${(total * 0.008).toFixed(2)}"/>`,
-    `<rect x="${(center - inner / 2).toFixed(2)}" y="${(center - inner / 2).toFixed(2)}" width="${inner.toFixed(2)}" height="${inner.toFixed(2)}" rx="${(inner * 0.22).toFixed(2)}" fill="${brandHex}"/>`,
-    `<rect x="${(center - armThick / 2).toFixed(2)}" y="${(center - armLen / 2).toFixed(2)}" width="${armThick.toFixed(2)}" height="${armLen.toFixed(2)}" rx="${(armThick * 0.18).toFixed(2)}" fill="#ffffff"/>`,
-    `<rect x="${(center - armLen / 2).toFixed(2)}" y="${(center - armThick / 2).toFixed(2)}" width="${armLen.toFixed(2)}" height="${armThick.toFixed(2)}" rx="${(armThick * 0.18).toFixed(2)}" fill="#ffffff"/>`,
-    `</g></svg>`,
+    centerMarkup,
+    `</svg>`,
   ].join("");
 }
 
@@ -152,7 +172,7 @@ function renderQrPng(url: string, size: number, brandHex: string): Buffer {
   ]);
 }
 
-/** PNG or SVG QR code for the pharmacy website (with centered medical cross brand logo, error correction H). */
+/** PNG or SVG QR code for the pharmacy website (uses uploaded shop logo in center, or medical cross fallback; error correction H). */
 export const GET = staffRoute(null, async ({ ctx, req, tx }) => {
   const branch = req.nextUrl.searchParams.get("branch");
   const code = branch && ctx.branches.some((b) => b.code === branch) ? branch : null;
@@ -162,12 +182,28 @@ export const GET = staffRoute(null, async ({ ctx, req, tx }) => {
   const fileBase = `${ctx.tenantSlug}${code ? "-" + code : ""}-qr`;
 
   const site = await tx((dbtx) =>
-    one<{ primary_color: string }>(dbtx, sql`SELECT primary_color FROM site_settings WHERE tenant_id = ${ctx.tenantId}`),
+    one<{ primary_color: string; logo_key: string | null; logo_mime: string | null }>(
+      dbtx,
+      sql`SELECT ss.primary_color, f.storage_key AS logo_key, f.mime AS logo_mime
+          FROM site_settings ss
+          LEFT JOIN files f ON f.id = ss.logo_file_id AND f.tenant_id = ss.tenant_id AND f.uploaded
+          WHERE ss.tenant_id = ${ctx.tenantId}`,
+    ),
   );
   const brandHex = /^#[0-9a-fA-F]{6}$/.test(site?.primary_color ?? "") ? site!.primary_color : "#067a3e";
 
+  let logoDataUri: string | null = null;
+  if (format === "svg" && site?.logo_key && site.logo_mime) {
+    try {
+      const buf = await storage.get(site.logo_key, "private");
+      logoDataUri = `data:${site.logo_mime};base64,${buf.toString("base64")}`;
+    } catch {
+      logoDataUri = null;
+    }
+  }
+
   if (format === "svg") {
-    const svg = renderQrSvg(url, brandHex);
+    const svg = renderQrSvg(url, brandHex, logoDataUri);
     return new Response(svg, {
       headers: {
         "content-type": "image/svg+xml; charset=utf-8",

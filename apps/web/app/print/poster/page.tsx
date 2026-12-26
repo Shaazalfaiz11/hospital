@@ -20,7 +20,7 @@ export default async function Poster({ searchParams }: { searchParams: Promise<{
       <p className="mt-8 text-3xl font-semibold">Scan to order medicines online</p>
       <p className="mt-2 text-xl text-slate-600">Check stock · Upload prescription · Pick up or get it delivered</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/api/qr?size=1200${branch ? `&branch=${branch.code}` : ""}`} alt="QR code" className="mt-10 w-[110mm]" />
+      <img src={`/api/qr?format=svg${branch ? `&branch=${branch.code}` : ""}`} alt="QR code" className="mt-10 w-[110mm]" />
       <p className="mt-6 text-xl break-all">{url.replace(/^https?:\/\//, "")}</p>
       <p className="mt-10 text-lg text-slate-500">दवाइयाँ ऑनलाइन ऑर्डर करने के लिए स्कैन करें</p>
     </div>

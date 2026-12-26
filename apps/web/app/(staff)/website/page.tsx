@@ -105,6 +105,7 @@ export default async function WebsitePage() {
             slug={ctx.tenantSlug}
             siteRoot={config.siteRoot()}
             url={url}
+            logoVersion={`${d.site.logo_file_id ?? "none"}-${d.site.primary_color.replace("#", "")}`}
             branches={ctx.branches.map((b) => ({
               id: b.id,
               code: b.code,

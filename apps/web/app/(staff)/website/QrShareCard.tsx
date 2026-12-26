@@ -17,10 +17,11 @@ interface Props {
   slug: string;
   siteRoot: string;
   url: string;
+  logoVersion?: string;
   branches: BranchItem[];
 }
 
-export function QrShareCard({ tenantName, slug, siteRoot, url, branches }: Props) {
+export function QrShareCard({ tenantName, slug, siteRoot, url, logoVersion = "none", branches }: Props) {
   const { run, pending } = useRun();
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -67,8 +68,41 @@ export function QrShareCard({ tenantName, slug, siteRoot, url, branches }: Props
     }
   };
 
+  const version = `${slug}-${logoVersion}`;
   const whatsappShare = `https://wa.me/?text=${encodeURIComponent(`Order medicines online from ${tenantName}: ${url}`)}`;
-  const qrImg = `/api/qr?size=600&v=${encodeURIComponent(slug)}`;
+  const qrImg = `/api/qr?format=svg&v=${encodeURIComponent(version)}`;
+
+  const downloadPng = async (branchCode?: string) => {
+    try {
+      const svgUrl = `/api/qr?format=svg${branchCode ? `&branch=${encodeURIComponent(branchCode)}` : ""}&v=${encodeURIComponent(version)}`;
+      const res = await fetch(svgUrl);
+      const svgText = await res.text();
+      const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+      const objUrl = URL.createObjectURL(blob);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Could not render QR image"));
+        img.src = objUrl;
+      });
+      const size = 1500;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const c = canvas.getContext("2d");
+      if (!c) throw new Error("Canvas unavailable");
+      c.fillStyle = "#ffffff";
+      c.fillRect(0, 0, size, size);
+      c.drawImage(img, 0, 0, size, size);
+      URL.revokeObjectURL(objUrl);
+      const a = document.createElement("a");
+      a.download = `${slug}${branchCode ? "-" + branchCode : ""}-qr.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    } catch {
+      window.location.href = `/api/qr?size=1500&download=1${branchCode ? `&branch=${encodeURIComponent(branchCode)}` : ""}&v=${encodeURIComponent(version)}`;
+    }
+  };
 
   return (
     <div className="space-y-4 p-4">
@@ -95,11 +129,11 @@ export function QrShareCard({ tenantName, slug, siteRoot, url, branches }: Props
         </div>
 
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <a className="btn btn-sm" href={`/api/qr?size=1500&download=1&v=${encodeURIComponent(slug)}`}>
+          <button type="button" className="btn btn-sm" onClick={() => void downloadPng()}>
             <IconDownload className="h-3.5 w-3.5" />
             PNG
-          </a>
-          <a className="btn btn-sm" href={`/api/qr?format=svg&download=1&v=${encodeURIComponent(slug)}`}>
+          </button>
+          <a className="btn btn-sm" href={`/api/qr?format=svg&download=1&v=${encodeURIComponent(version)}`}>
             <IconDownload className="h-3.5 w-3.5" />
             SVG
           </a>
@@ -208,10 +242,10 @@ export function QrShareCard({ tenantName, slug, siteRoot, url, branches }: Props
                   <button type="button" className="link" onClick={() => void copy(b.url, b.id)}>
                     {copied === b.id ? "Copied ✓" : "Copy"}
                   </button>
-                  <a className="link" href={`/api/qr?size=1500&download=1&branch=${encodeURIComponent(b.code)}&v=${encodeURIComponent(slug)}`}>
+                  <button type="button" className="link" onClick={() => void downloadPng(b.code)}>
                     PNG
-                  </a>
-                  <a className="link" href={`/api/qr?format=svg&download=1&branch=${encodeURIComponent(b.code)}&v=${encodeURIComponent(slug)}`}>
+                  </button>
+                  <a className="link" href={`/api/qr?format=svg&download=1&branch=${encodeURIComponent(b.code)}&v=${encodeURIComponent(version)}`}>
                     SVG
                   </a>
                   <Link className="link" href={`/print/poster?branch=${encodeURIComponent(b.code)}`} target="_blank">
