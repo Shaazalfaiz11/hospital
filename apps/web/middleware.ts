@@ -41,6 +41,11 @@ export function middleware(req: NextRequest) {
   if (host === appHost || host === root || host.startsWith("127.0.0.1") || host === `localhost`) {
     if (path.startsWith("/admin")) return new NextResponse("Not found", { status: 404 });
     if (path.startsWith("/site/")) return pathMode ? NextResponse.next() : new NextResponse("Not found", { status: 404 });
+    if (path === "/" && !req.cookies.get("ms_session")?.value) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/welcome";
+      return NextResponse.rewrite(url);
+    }
     return NextResponse.next();
   }
 
