@@ -65,6 +65,16 @@ export default async function WebsitePage() {
           </a>
         }
       />
+      {!ctx.subscriptionActive ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+          <span>
+            <b>Website link is paused:</b> Customers scanning your QR code will see an unavailable notice until your Razorpay subscription is completed.
+          </span>
+          <a href="/billing" className="btn btn-primary btn-sm whitespace-nowrap">
+            Pay &amp; Go Live
+          </a>
+        </div>
+      ) : null}
       <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
         <Card title="Website details & online orders">
           <div className="p-4">

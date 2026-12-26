@@ -70,8 +70,38 @@ export const tenants = pgTable("tenants", {
   stateCode: text("state_code").notNull().default("09"),
   status: text("status").notNull().default("ACTIVE"),
   plan: text("plan").notNull().default("TRIAL"),
+  subscriptionStatus: text("subscription_status").notNull().default("INACTIVE"),
+  razorpayCustomerId: text("razorpay_customer_id"),
+  razorpaySubscriptionId: text("razorpay_subscription_id"),
+  razorpayPaymentId: text("razorpay_payment_id"),
+  subscriptionValidUntil: timestamp("subscription_valid_until", { withTimezone: true }),
+  subscriptionUpdatedAt: timestamp("subscription_updated_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+export const subscriptionPayments = pgTable(
+  "subscription_payments",
+  {
+    id: pk(),
+    tenantId: tenantRef(),
+    provider: text("provider").notNull().default("razorpay"),
+    razorpayPaymentId: text("razorpay_payment_id"),
+    razorpayOrderId: text("razorpay_order_id"),
+    razorpaySubscriptionId: text("razorpay_subscription_id"),
+    razorpayEventId: text("razorpay_event_id"),
+    amountPaise: integer("amount_paise").notNull().default(0),
+    currency: text("currency").notNull().default("INR"),
+    status: text("status").notNull(),
+    source: text("source").notNull().default("checkout"),
+    periodEnd: timestamp("period_end", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("sub_payments_tenant_created").on(t.tenantId, t.createdAt),
+    uniqueIndex("sub_payments_rzp_payment_unique").on(t.razorpayPaymentId),
+    uniqueIndex("sub_payments_rzp_event_unique").on(t.razorpayEventId),
+  ],
+);
 
 export const branches = pgTable(
   "branches",

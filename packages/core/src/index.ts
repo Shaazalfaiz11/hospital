@@ -12,3 +12,4 @@ export * from "./sms";
 export * from "./jobs";
 export * from "./storage";
 export * from "./tenants";
+export * from "./razorpay";

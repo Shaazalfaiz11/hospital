@@ -4,6 +4,7 @@ import { SlugSchema, type CategoryInput, type MedicineInput, type OpeningStockRo
 import { one, rows, s, sql, withSystem, type Executor, type Tx } from "@medstore/db";
 import { AppError, assert, audit, today, uuidv7, type Ctx } from "./common";
 import { hashSecret } from "./crypto";
+import { isSubscriptionActive } from "./razorpay";
 import { moveStock } from "./stock";
 
 /** Checks whether a pharmacy website slug is valid and unused. */
@@ -120,6 +121,16 @@ export async function saveMedicine(tx: Tx, ctx: Ctx, input: MedicineInput, id?: 
     assert(r, "NOT_FOUND", "Medicine not found", 404);
     await tx.update(s.medicines).set(values).where(sql`id = ${medicineId}`);
   } else {
+    const tenant = await one<{ subscription_status: string; subscription_valid_until: string | Date | null }>(
+      tx,
+      sql`SELECT subscription_status, subscription_valid_until FROM tenants WHERE id = ${ctx.tenantId}`,
+    );
+    assert(
+      tenant && isSubscriptionActive(tenant.subscription_status, tenant.subscription_valid_until),
+      "PAYMENT_REQUIRED",
+      "Your subscription is not active. Complete payment in Billing & Plan to add new medicines.",
+      402,
+    );
     const dup = await one(tx, sql`SELECT id FROM medicines WHERE tenant_id = ${ctx.tenantId} AND lower(name) = lower(${values.name}) AND is_active`);
     assert(!dup, "CONFLICT", `${values.name} already exists`, 409);
     medicineId = uuidv7();

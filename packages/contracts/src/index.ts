@@ -371,7 +371,16 @@ export type ErrorCode =
   | "EXPIRED_BATCH"
   | "INVALID_STATE"
   | "RATE_LIMITED"
+  | "PAYMENT_REQUIRED"
   | "CONFLICT";
+
+// ---------------- Billing (Razorpay) ----------------
+export const RazorpayVerifyInput = z.object({
+  razorpay_payment_id: z.string().min(4).max(120),
+  razorpay_subscription_id: z.string().min(4).max(120).optional(),
+  razorpay_order_id: z.string().min(4).max(120).optional(),
+  razorpay_signature: z.string().min(16).max(256),
+});
 
 export class AppError extends Error {
   constructor(

@@ -10,6 +10,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ tenant: str
   try {
     rateLimit(`stock:${await clientIp()}`, 120, 120);
     const store = await getStore((await ctx.params).tenant);
+    if (!store.subscriptionActive) {
+      return NextResponse.json(
+        { error: { code: "PAYMENT_REQUIRED", message: "Store website is temporarily inactive." } },
+        { status: 402 },
+      );
+    }
     const q = req.nextUrl.searchParams.get("q")?.slice(0, 60) ?? "";
     const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 30);
     const items = await withTenant(store.tenantId, (tx) =>

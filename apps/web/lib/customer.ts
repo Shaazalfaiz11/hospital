@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { config, sha256, storage } from "@medstore/core";
+import { config, isSubscriptionActive, sha256, storage } from "@medstore/core";
 import { one, sql, withSystem, withTenant } from "@medstore/db";
 
 export const CUSTOMER_COOKIE = "ms_c";
@@ -13,6 +13,7 @@ export interface Store {
   slug: string;
   name: string;
   gstin: string | null;
+  subscriptionActive: boolean;
   branch: { id: string; code: string; name: string; address: string | null; pincode: string | null; phone: string | null };
   branches: { id: string; code: string; name: string }[];
   site: { tagline: string | null; about: string | null; hours: string | null; phone: string | null; whatsapp: string | null; map_url: string | null; primary_color: string; logo_file_id: string | null };
@@ -22,8 +23,14 @@ export interface Store {
 /** The pharmacy behind a storefront subdomain, with the branch chosen by QR (cookie) or the default one. */
 export const getStore = cache(async (slug: string): Promise<Store> => {
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) notFound();
-  const t = await withSystem((tx) => one<{ id: string; name: string; gstin: string | null }>(tx, sql`SELECT id, name, gstin FROM tenants WHERE slug = ${slug} AND status = 'ACTIVE'`));
+  const t = await withSystem((tx) =>
+    one<{ id: string; name: string; gstin: string | null; subscription_status: string; subscription_valid_until: string | null }>(
+      tx,
+      sql`SELECT id, name, gstin, subscription_status, subscription_valid_until FROM tenants WHERE slug = ${slug} AND status = 'ACTIVE'`,
+    ),
+  );
   if (!t) notFound();
+  const subscriptionActive = isSubscriptionActive(t.subscription_status, t.subscription_valid_until);
   const wanted = (await cookies()).get(BRANCH_COOKIE)?.value;
   return withTenant(t.id, async (tx) => {
     const r = await one<{
@@ -48,6 +55,7 @@ export const getStore = cache(async (slug: string): Promise<Store> => {
       slug,
       name: t.name,
       gstin: t.gstin,
+      subscriptionActive,
       branch: { id: branch.id, code: branch.code, name: branch.name, address: branch.address, pincode: branch.pincode, phone: branch.phone },
       branches: p.branches.map(({ id, code, name }) => ({ id, code, name })),
       site,

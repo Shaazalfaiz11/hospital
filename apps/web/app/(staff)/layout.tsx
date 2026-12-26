@@ -73,6 +73,12 @@ const NAV: NavDef[] = [
     items: [{ href: "/website", label: "Website & QR", icon: "qr", perm: "website.manage" }],
   },
   {
+    id: "billing",
+    label: "Billing & Plan",
+    icon: "wallet",
+    items: [{ href: "/billing", label: "Billing & Plan", icon: "wallet", perm: "settings.manage" }],
+  },
+  {
     id: "settings",
     label: "Settings & staff",
     icon: "settings",
@@ -109,6 +115,18 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         waitingOrders={waitingOrders}
         canManageOrders={canManageOrders}
       >
+        {!staff.subscriptionActive ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <span>
+              <b>Subscription pending:</b> Your online QR website is paused and adding new medicines is locked until payment is completed.
+            </span>
+            {can(staff.role, "settings.manage") ? (
+              <a href="/billing" className="btn btn-primary btn-sm whitespace-nowrap">
+                Activate Plan
+              </a>
+            ) : null}
+          </div>
+        ) : null}
         {children}
       </StaffShell>
       <LiveEvents />

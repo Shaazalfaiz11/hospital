@@ -22,6 +22,26 @@ function CrossIcon({ className = "h-6 w-6" }: { className?: string }) {
 export default async function StoreLayout({ children, params }: { children: React.ReactNode; params: Promise<{ tenant: string }> }) {
   const { tenant } = await params;
   const { store, logo, licences } = await getStoreBundle(tenant);
+
+  if (!store.subscriptionActive) {
+    return (
+      <div className="storefront-light flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-800 antialiased" style={{ colorScheme: "light" }}>
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <CrossIcon className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-slate-900">{store.name}</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            This online pharmacy website is temporarily unavailable because the store&apos;s subscription is not active.
+          </p>
+          <p className="mt-4 text-xs text-slate-500">
+            If you are the store owner, please log in and complete payment under <b>Billing &amp; Plan</b> to restore your website and QR link immediately.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const primaryLicence = licences[0] ?? null;
 
   const phoneClean = store.site.phone?.replace(/\s+/g, "") ?? null;

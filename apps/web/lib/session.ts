@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Role } from "@medstore/contracts";
-import { config, randomToken, sha256, type Ctx } from "@medstore/core";
+import { config, isSubscriptionActive, randomToken, sha256, type Ctx } from "@medstore/core";
 import { one, sql, withSystem } from "@medstore/db";
 import { can, type Permission } from "./permissions";
 
@@ -18,6 +18,8 @@ export interface StaffCtx extends Ctx {
   branchCode: string;
   branchName: string;
   waitingOrders: number;
+  subscriptionActive: boolean;
+  subscriptionStatus: string;
   branches: { id: string; code: string; name: string }[];
   pharmacies: { tenantId: string; name: string }[];
 }
@@ -34,7 +36,7 @@ export const getStaff = cache(async (): Promise<StaffCtx | null> => {
       active_branch_id: string | null;
       expires_at: Date;
       name: string;
-      pharmacies: { tenant_id: string; name: string; role: Role; branch_ids: string[]; max_discount_pct: string | null; slug: string }[];
+      pharmacies: { tenant_id: string; name: string; role: Role; branch_ids: string[]; max_discount_pct: string | null; slug: string; subscription_status: string; subscription_valid_until: string | null }[];
       all_branches: { id: string; tenant_id: string; code: string; name: string; is_default: boolean }[];
       waiting_counts: { tenant_id: string; branch_id: string; n: number }[];
     }>(
@@ -43,7 +45,7 @@ export const getStaff = cache(async (): Promise<StaffCtx | null> => {
             s.id, s.user_id, s.active_tenant_id, s.active_branch_id, s.expires_at, u.name,
             coalesce((
               SELECT json_agg(p ORDER BY p.name) FROM (
-                SELECT m.tenant_id, t.name, m.role, m.branch_ids, m.max_discount_pct, t.slug
+                SELECT m.tenant_id, t.name, m.role, m.branch_ids, m.max_discount_pct, t.slug, t.subscription_status, t.subscription_valid_until
                 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
                 WHERE m.user_id = s.user_id AND m.is_active AND t.status = 'ACTIVE'
               ) p
@@ -93,6 +95,8 @@ export const getStaff = cache(async (): Promise<StaffCtx | null> => {
       branchCode: branch.code,
       branchName: branch.name,
       waitingOrders,
+      subscriptionActive: isSubscriptionActive(m.subscription_status, m.subscription_valid_until),
+      subscriptionStatus: m.subscription_status,
       branches: branches.map(({ id, code, name }) => ({ id, code, name })),
       pharmacies: row.pharmacies.map((p) => ({ tenantId: p.tenant_id, name: p.name })),
     };

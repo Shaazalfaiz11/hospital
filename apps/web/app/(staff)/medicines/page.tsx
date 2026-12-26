@@ -101,7 +101,7 @@ export default async function MedicinesPage({
                 Import stock
               </Link>
             ) : null}
-            {canEdit ? <AddMedicineTrigger categories={categoryNames} defaultOpen={Boolean(sp.add)} /> : null}
+            {canEdit ? <AddMedicineTrigger categories={categoryNames} defaultOpen={Boolean(sp.add)} disabled={!ctx.subscriptionActive} /> : null}
           </>
         }
       />

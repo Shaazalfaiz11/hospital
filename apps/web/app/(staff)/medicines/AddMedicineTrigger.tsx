@@ -7,17 +7,27 @@ import { MedicineForm } from "./MedicineForm";
 export function AddMedicineTrigger({
   categories,
   defaultOpen = false,
+  disabled = false,
 }: {
   categories: string[];
   defaultOpen?: boolean;
+  disabled?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen && !disabled);
 
   const close = () => {
     setOpen(false);
     if (defaultOpen) router.replace("/medicines");
   };
+
+  if (disabled) {
+    return (
+      <a href="/billing" className="btn border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+        Subscribe to Add Medicine
+      </a>
+    );
+  }
 
   return (
     <>
