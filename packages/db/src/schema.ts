@@ -792,6 +792,7 @@ export const siteSettings = pgTable("site_settings", {
   phone: text("phone"),
   whatsapp: text("whatsapp"),
   mapUrl: text("map_url"),
+  googleReviewUrl: text("google_review_url"),
 });
 
 export const stockRecords = pgTable(

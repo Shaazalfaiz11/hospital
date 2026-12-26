@@ -11,6 +11,7 @@ interface Values {
   phone: string | null;
   whatsapp: string | null;
   mapUrl: string | null;
+  googleReviewUrl: string | null;
   primaryColor: string;
   hasLogo: boolean;
   logoUrl: string | null;
@@ -164,7 +165,20 @@ export function WebsiteForm({ initial }: { initial: Values }) {
       </label>
       <label className="block">
         <span className="label">Google Maps link</span>
-        <input name="mapUrl" className="input" defaultValue={initial.mapUrl ?? ""} type="url" />
+        <input name="mapUrl" className="input" defaultValue={initial.mapUrl ?? ""} type="url" placeholder="https://maps.google.com/..." />
+      </label>
+      <label className="block sm:col-span-2">
+        <span className="label">Google Review link (shows review popup &amp; slide on customer website)</span>
+        <input
+          name="googleReviewUrl"
+          className="input"
+          defaultValue={initial.googleReviewUrl ?? ""}
+          type="url"
+          placeholder="https://g.page/r/xxxx/review (leave empty to use Google Maps link above)"
+        />
+        <span className="mt-1 block text-xs text-muted-foreground">
+          Paste your Google Business review link so customers can tap stars on your website and leave a review on Google.
+        </span>
       </label>
       <label className="block">
         <span className="label">Phone</span>

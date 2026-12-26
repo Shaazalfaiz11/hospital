@@ -16,7 +16,7 @@ export interface Store {
   subscriptionActive: boolean;
   branch: { id: string; code: string; name: string; address: string | null; pincode: string | null; phone: string | null };
   branches: { id: string; code: string; name: string }[];
-  site: { tagline: string | null; about: string | null; hours: string | null; phone: string | null; whatsapp: string | null; map_url: string | null; primary_color: string; logo_file_id: string | null };
+  site: { tagline: string | null; about: string | null; hours: string | null; phone: string | null; whatsapp: string | null; map_url: string | null; google_review_url: string | null; primary_color: string; logo_file_id: string | null };
   settings: { onlineOrdersEnabled: boolean; deliveryPincodes: string[]; fewLeftPacks: number };
 }
 
@@ -43,13 +43,13 @@ export const getStore = cache(async (slug: string): Promise<Store> => {
       tx,
       sql`SELECT json_build_object(
             'branches', coalesce((SELECT json_agg(b ORDER BY b.is_default DESC, b.name) FROM (SELECT id, code, name, address, pincode, phone, is_default FROM branches WHERE tenant_id = ${t.id}) b), '[]'::json),
-            'site', (SELECT json_build_object('tagline', tagline, 'about', about, 'hours', hours, 'phone', phone, 'whatsapp', whatsapp, 'map_url', map_url, 'primary_color', primary_color, 'logo_file_id', logo_file_id) FROM site_settings WHERE tenant_id = ${t.id}),
+            'site', (SELECT json_build_object('tagline', tagline, 'about', about, 'hours', hours, 'phone', phone, 'whatsapp', whatsapp, 'map_url', map_url, 'google_review_url', google_review_url, 'primary_color', primary_color, 'logo_file_id', logo_file_id) FROM site_settings WHERE tenant_id = ${t.id}),
             'settings', (SELECT json_build_object('online_orders_enabled', online_orders_enabled, 'delivery_pincodes', delivery_pincodes, 'few_left_packs', few_left_packs) FROM settings WHERE tenant_id = ${t.id})
           ) AS payload`,
     );
     const p = r!.payload;
     const branch = p.branches.find((b) => b.code === wanted) ?? p.branches[0];
-    const site = p.site ?? { tagline: null, about: null, hours: null, phone: null, whatsapp: null, map_url: null, primary_color: "#0f766e", logo_file_id: null };
+    const site = p.site ?? { tagline: null, about: null, hours: null, phone: null, whatsapp: null, map_url: null, google_review_url: null, primary_color: "#0f766e", logo_file_id: null };
     return {
       tenantId: t.id,
       slug,

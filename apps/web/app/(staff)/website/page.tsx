@@ -14,7 +14,7 @@ export default async function WebsitePage() {
       payload: {
         site: {
           tagline: string | null; about: string | null; hours: string | null; phone: string | null; whatsapp: string | null;
-          map_url: string | null; primary_color: string; logo_file_id: string | null; logo_key: string | null;
+          map_url: string | null; google_review_url: string | null; primary_color: string; logo_file_id: string | null; logo_key: string | null;
         };
         settings: {
           online_orders_enabled: boolean; delivery_pincodes: string[]; auto_cancel_minutes: number; few_left_packs: number;
@@ -26,7 +26,7 @@ export default async function WebsitePage() {
             'site', (
               SELECT json_build_object(
                 'tagline', ss.tagline, 'about', ss.about, 'hours', ss.hours, 'phone', ss.phone, 'whatsapp', ss.whatsapp,
-                'map_url', ss.map_url, 'primary_color', ss.primary_color, 'logo_file_id', ss.logo_file_id, 'logo_key', f.storage_key
+                'map_url', ss.map_url, 'google_review_url', ss.google_review_url, 'primary_color', ss.primary_color, 'logo_file_id', ss.logo_file_id, 'logo_key', f.storage_key
               )
               FROM site_settings ss LEFT JOIN files f ON f.id = ss.logo_file_id AND f.tenant_id = ss.tenant_id AND f.uploaded
               WHERE ss.tenant_id = ${ctx.tenantId}
@@ -87,6 +87,7 @@ export default async function WebsitePage() {
                 phone: d.site.phone,
                 whatsapp: d.site.whatsapp,
                 mapUrl: d.site.map_url,
+                googleReviewUrl: d.site.google_review_url,
                 primaryColor: d.site.primary_color,
                 hasLogo: Boolean(d.site.logo_file_id),
                 logoUrl: d.logoUrl,

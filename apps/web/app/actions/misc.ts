@@ -174,6 +174,7 @@ const SiteInput = z.object({
   phone: opt(15),
   whatsapp: opt(15),
   mapUrl: z.string().url().max(500).optional().nullable().or(z.literal("")).transform((v) => v || null),
+  googleReviewUrl: z.string().url().max(500).optional().nullable().or(z.literal("")).transform((v) => v || null),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   logoFileId: Id.optional().nullable(),
   removeLogo: z.boolean().optional(),
@@ -190,13 +191,13 @@ export async function saveWebsiteAction(raw: unknown) {
     if (nextLogo === null) {
       await tx.execute(
         sql`UPDATE site_settings SET tagline = ${w.tagline}, about = ${w.about}, hours = ${w.hours}, phone = ${w.phone}, whatsapp = ${w.whatsapp},
-              map_url = ${w.mapUrl}, primary_color = ${w.primaryColor}, logo_file_id = NULL
+              map_url = ${w.mapUrl}, google_review_url = ${w.googleReviewUrl}, primary_color = ${w.primaryColor}, logo_file_id = NULL
             WHERE tenant_id = ${ctx.tenantId}`,
       );
     } else {
       await tx.execute(
         sql`UPDATE site_settings SET tagline = ${w.tagline}, about = ${w.about}, hours = ${w.hours}, phone = ${w.phone}, whatsapp = ${w.whatsapp},
-              map_url = ${w.mapUrl}, primary_color = ${w.primaryColor}, logo_file_id = coalesce(${nextLogo ?? null}::uuid, logo_file_id)
+              map_url = ${w.mapUrl}, google_review_url = ${w.googleReviewUrl}, primary_color = ${w.primaryColor}, logo_file_id = coalesce(${nextLogo ?? null}::uuid, logo_file_id)
             WHERE tenant_id = ${ctx.tenantId}`,
       );
     }

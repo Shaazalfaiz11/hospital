@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatINR, formatQty } from "@medstore/calc";
 import { getJson, toast } from "@/lib/client";
 import { useCart, type CartItem } from "./cart-store";
+import { GoogleReviewWidget } from "./GoogleReviewWidget";
 import { useStoreBase } from "./store-path";
 import type { StoreItem } from "./ui";
 
@@ -38,6 +39,7 @@ interface Props {
   logo: string | null;
   phone: string | null;
   whatsapp: string | null;
+  reviewUrl: string | null;
   gstin: string | null;
   branchName: string;
   branchAddress: string | null;
@@ -971,6 +973,11 @@ export function PortalClient(p: Props) {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {/* GOOGLE REVIEW SLIDE & POPUP */}
+      {p.reviewUrl ? (
+        <GoogleReviewWidget slug={p.slug} storeName={p.storeName} reviewUrl={p.reviewUrl} />
       ) : null}
 
       {/* PRESCRIPTION CALLBACK MODAL */}

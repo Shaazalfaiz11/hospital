@@ -109,6 +109,7 @@ export default async function StoreHome({ params }: { params: Promise<{ tenant: 
       logo={logo}
       phone={store.site.phone}
       whatsapp={store.site.whatsapp}
+      reviewUrl={store.site.google_review_url || store.site.map_url}
       gstin={store.gstin}
       branchName={store.branch.name}
       branchAddress={store.branch.address}
