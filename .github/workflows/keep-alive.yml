@@ -1,0 +1,17 @@
+name: Keep Render Alive
+
+on:
+  schedule:
+    # Runs every 10 minutes so Render Free does not sleep (15 min idle timeout).
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /api/ping
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 2 --retry-delay 5 \
+            https://hospital-v9m2.onrender.com/api/ping

@@ -27,8 +27,8 @@ export function middleware(req: NextRequest) {
     }
   }
 
-  // Signed local-disk upload/download URLs and the health check work on every host.
-  if (path.startsWith("/api/files/local") || path === "/api/health") return NextResponse.next();
+  // Signed local-disk upload/download URLs and health/ping checks work on every host.
+  if (path.startsWith("/api/files/local") || path === "/api/health" || path === "/api/ping") return NextResponse.next();
 
   if (host === adminHost) {
     if (path.startsWith("/admin") || path.startsWith("/api") || path === "/login") return NextResponse.next();
