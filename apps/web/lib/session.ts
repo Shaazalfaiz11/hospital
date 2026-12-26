@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Role } from "@medstore/contracts";
-import { config, isSubscriptionActive, randomToken, sha256, type Ctx } from "@medstore/core";
+import { config, isSubscriptionActive, randomToken, sha256, subscriptionGateEnabled, type Ctx } from "@medstore/core";
 import { one, sql, withSystem } from "@medstore/db";
 import { can, type Permission } from "./permissions";
 
@@ -95,7 +95,7 @@ export const getStaff = cache(async (): Promise<StaffCtx | null> => {
       branchCode: branch.code,
       branchName: branch.name,
       waitingOrders,
-      subscriptionActive: isSubscriptionActive(m.subscription_status, m.subscription_valid_until),
+      subscriptionActive: !subscriptionGateEnabled() || isSubscriptionActive(m.subscription_status, m.subscription_valid_until),
       subscriptionStatus: m.subscription_status,
       branches: branches.map(({ id, code, name }) => ({ id, code, name })),
       pharmacies: row.pharmacies.map((p) => ({ tenantId: p.tenant_id, name: p.name })),

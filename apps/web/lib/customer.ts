@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { config, isSubscriptionActive, sha256, storage } from "@medstore/core";
+import { config, isSubscriptionActive, sha256, storage, subscriptionGateEnabled } from "@medstore/core";
 import { one, sql, withSystem, withTenant } from "@medstore/db";
 
 export const CUSTOMER_COOKIE = "ms_c";
@@ -30,7 +30,7 @@ export const getStore = cache(async (slug: string): Promise<Store> => {
     ),
   );
   if (!t) notFound();
-  const subscriptionActive = isSubscriptionActive(t.subscription_status, t.subscription_valid_until);
+  const subscriptionActive = !subscriptionGateEnabled() || isSubscriptionActive(t.subscription_status, t.subscription_valid_until);
   const wanted = (await cookies()).get(BRANCH_COOKIE)?.value;
   return withTenant(t.id, async (tx) => {
     const r = await one<{

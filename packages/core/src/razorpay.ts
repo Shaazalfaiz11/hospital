@@ -5,6 +5,11 @@ import { AppError, assert, audit, uuidv7, type Ctx } from "./common";
 const DEFAULT_AMOUNT_PAISE = 49900; // ₹499 / month
 const DEFAULT_PERIOD_DAYS = 30;
 
+/** Subscription gate toggle. Defaults to OFF (false) until Razorpay live KYC verification is complete. */
+export function subscriptionGateEnabled(): boolean {
+  return process.env.SUBSCRIPTION_GATE_ENABLED === "true";
+}
+
 export function isSubscriptionActive(status: string | null | undefined, validUntil?: string | Date | null): boolean {
   if (status !== "ACTIVE") return false;
   if (validUntil && new Date(validUntil).getTime() < Date.now()) return false;
