@@ -236,6 +236,35 @@
   color: #1e293b !important;
 }
 
+@keyframes ms-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ms-float-delayed {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(6px); }
+}
+.ms-float {
+  animation: ms-float 6s ease-in-out infinite;
+}
+.ms-float-delayed {
+  animation: ms-float-delayed 7s ease-in-out infinite;
+}
+.ms-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-float, .ms-float-delayed { animation: none; }
+}
+
 @media print {
   .no-print {
     display: none !important;
