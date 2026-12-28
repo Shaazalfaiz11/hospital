@@ -79,6 +79,9 @@ export async function customerLogout(slug: string) {
 export async function placeOrderAction(slug: string, raw: unknown) {
   return publicAction(async () => {
     const store = await getStore(slug);
+    if (!store.subscriptionActive) {
+      throw new AppError("PAYMENT_REQUIRED", "This pharmacy's online store is currently inactive.", 402);
+    }
     const customer = await getCustomer(store.tenantId);
     if (!customer) throw new AppError("UNAUTHENTICATED", "Please verify your mobile number first", 401);
     rateLimit(`order:${store.tenantId}:${customer.id}`, 5, 1);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleRazorpayWebhook, verifyWebhookSignature } from "@medstore/core";
 import { withSystem } from "@medstore/db";
+import { invalidateStoreCacheByTenantId } from "@/lib/customer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,5 +20,6 @@ export async function POST(req: Request) {
   }
   const eventId = req.headers.get("x-razorpay-event-id");
   const out = await withSystem((tx) => handleRazorpayWebhook(tx, payload as Parameters<typeof handleRazorpayWebhook>[1], eventId));
+  if ("tenantId" in out && out.tenantId) invalidateStoreCacheByTenantId(out.tenantId);
   return NextResponse.json({ ok: true, ...out });
 }

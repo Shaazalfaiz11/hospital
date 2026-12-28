@@ -4,6 +4,7 @@ import { ExpenseInput, PrescriptionInput, StaffInput } from "@medstore/contracts
 import { AppError, addStaff, audit, setPin, setStaffActive, updateTenantSlug, uuidv7 } from "@medstore/core";
 import { s, sql } from "@medstore/db";
 import { staffAction } from "@/lib/actions";
+import { invalidateStoreCache } from "@/lib/customer";
 
 const Id = z.string().uuid();
 const opt = (max: number) => z.string().max(max).optional().nullable().transform((v) => (v ? v : null));
@@ -109,6 +110,7 @@ export async function addLicenceAction(raw: unknown) {
       .object({ branchId: Id, formType: z.string().min(2).max(10), number: z.string().min(2).max(60), validTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")), fileId: Id.optional().nullable() })
       .parse(raw);
     await tx.insert(s.licences).values({ tenantId: ctx.tenantId, branchId: l.branchId, formType: l.formType, number: l.number, validTo: l.validTo || null, fileId: l.fileId ?? null });
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
@@ -116,6 +118,7 @@ export async function addLicenceAction(raw: unknown) {
 export async function deleteLicenceAction(id: string) {
   return staffAction("settings.manage", async (ctx, tx) => {
     await tx.execute(sql`DELETE FROM licences WHERE tenant_id = ${ctx.tenantId} AND id = ${Id.parse(id)}`);
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
@@ -124,6 +127,7 @@ export async function addPharmacistAction(raw: unknown) {
   return staffAction("settings.manage", async (ctx, tx) => {
     const p = z.object({ branchId: Id, fullName: z.string().min(2).max(80), regNo: z.string().min(2).max(40), councilState: opt(40), photoFileId: Id.optional().nullable() }).parse(raw);
     await tx.insert(s.pharmacists).values({ tenantId: ctx.tenantId, branchId: p.branchId, fullName: p.fullName, regNo: p.regNo, councilState: p.councilState, photoFileId: p.photoFileId ?? null });
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
@@ -131,6 +135,7 @@ export async function addPharmacistAction(raw: unknown) {
 export async function removePharmacistAction(id: string) {
   return staffAction("settings.manage", async (ctx, tx) => {
     await tx.execute(sql`UPDATE pharmacists SET is_appointed = false WHERE tenant_id = ${ctx.tenantId} AND id = ${Id.parse(id)}`);
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
@@ -142,6 +147,7 @@ export async function updatePharmacistPhotoAction(id: string, photoFileId: strin
           WHERE tenant_id = ${ctx.tenantId} AND id = ${Id.parse(id)}`,
     );
     await audit(tx, ctx, "pharmacist.photo", "pharmacist", id);
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
@@ -209,10 +215,16 @@ export async function saveWebsiteAction(raw: unknown) {
           WHERE tenant_id = ${ctx.tenantId}`,
     );
     await audit(tx, ctx, "website.update", "tenant", ctx.tenantId);
+    invalidateStoreCache(ctx.tenantSlug);
     return { ok: true };
   });
 }
 
 export async function updateSlugAction(rawSlug: string) {
-  return staffAction("website.manage", async (ctx, tx) => updateTenantSlug(tx, ctx, rawSlug));
+  return staffAction("website.manage", async (ctx, tx) => {
+    const res = await updateTenantSlug(tx, ctx, rawSlug);
+    invalidateStoreCache(ctx.tenantSlug);
+    invalidateStoreCache(res.slug);
+    return res;
+  });
 }

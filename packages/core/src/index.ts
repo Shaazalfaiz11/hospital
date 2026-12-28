@@ -13,3 +13,4 @@ export * from "./jobs";
 export * from "./storage";
 export * from "./tenants";
 export * from "./razorpay";
+export * from "./catalog-240";

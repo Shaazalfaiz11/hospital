@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
 import { CategoryInput, MedicineInput, OpeningStockRow, StockAdjustInput, StockDamageInput, SupplierReturnInput } from "@medstore/contracts";
-import { adjustStock, audit, deleteCategory, importOpeningStock, markDamaged, returnToSupplier, saveCategory, saveMedicine, seedDefaultCategories } from "@medstore/core";
+import { adjustStock, audit, bulkSetBuiltInWebsite, deleteCategory, importOpeningStock, loadBuiltInMedicines, markDamaged, returnToSupplier, saveCategory, saveMedicine, seedDefaultCategories, setMedicineWebsiteVisible } from "@medstore/core";
 import { sql } from "@medstore/db";
 import { staffAction } from "@/lib/actions";
 
@@ -54,4 +54,20 @@ export async function deleteCategoryAction(id: string) {
 
 export async function seedDefaultCategoriesAction() {
   return staffAction("medicines.edit", (ctx, tx) => seedDefaultCategories(tx, ctx));
+}
+
+export async function loadBuiltInMedicinesAction() {
+  return staffAction("medicines.edit", (ctx, tx) => loadBuiltInMedicines(tx, ctx));
+}
+
+export async function toggleMedicineWebsiteAction(id: string, showOnWebsite: boolean) {
+  return staffAction("medicines.edit", (ctx, tx) =>
+    setMedicineWebsiteVisible(tx, ctx, z.string().uuid().parse(id), z.boolean().parse(showOnWebsite)),
+  );
+}
+
+export async function bulkToggleBuiltInWebsiteAction(showOnWebsite: boolean, category?: string | null) {
+  return staffAction("medicines.edit", (ctx, tx) =>
+    bulkSetBuiltInWebsite(tx, ctx, z.boolean().parse(showOnWebsite), category ?? null),
+  );
 }

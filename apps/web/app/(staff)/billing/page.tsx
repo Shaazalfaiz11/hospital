@@ -1,4 +1,4 @@
-import { isSubscriptionActive, razorpayConfig, razorpayConfigured, siteUrl } from "@medstore/core";
+import { SUBSCRIPTION_PLANS, TRIAL_DAYS, isSubscriptionActive, razorpayConfig, razorpayConfigured, siteUrl } from "@medstore/core";
 import { one, sql, withTenant } from "@medstore/db";
 import { PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/session";
@@ -14,11 +14,13 @@ export default async function BillingPage() {
       payload: {
         subscription_status: string;
         plan: string;
+        trial_started_at: string | null;
         subscription_valid_until: string | null;
         razorpay_subscription_id: string | null;
         payments: {
           id: string;
           razorpay_payment_id: string | null;
+          plan_code: string | null;
           amount_paise: number;
           status: string;
           source: string;
@@ -31,11 +33,12 @@ export default async function BillingPage() {
       sql`SELECT json_build_object(
             'subscription_status', t.subscription_status,
             'plan', t.plan,
+            'trial_started_at', t.trial_started_at,
             'subscription_valid_until', t.subscription_valid_until,
             'razorpay_subscription_id', t.razorpay_subscription_id,
             'payments', coalesce((
               SELECT json_agg(p ORDER BY p.created_at DESC) FROM (
-                SELECT id, razorpay_payment_id, amount_paise, status, source, period_end, created_at
+                SELECT id, razorpay_payment_id, plan_code, amount_paise, status, source, period_end, created_at
                 FROM subscription_payments
                 WHERE tenant_id = ${ctx.tenantId}
                 ORDER BY created_at DESC LIMIT 20
@@ -52,16 +55,34 @@ export default async function BillingPage() {
     <div className="space-y-5">
       <PageHeader
         title="Billing & Subscription"
-        sub="Manage your Razorpay subscription to keep your online QR website live and medicine catalogue unlocked."
+        sub="Start your 3-day free trial or subscribe to keep your online QR website live and medicine catalogue unlocked."
       />
       <BillingClient
         active={active}
         status={data.subscription_status}
         plan={data.plan}
+        trialAvailable={!data.trial_started_at && !active}
+        trialDays={cfg.trialDays || TRIAL_DAYS}
         validUntil={data.subscription_valid_until}
-        amountPaise={cfg.amountPaise}
-        periodDays={cfg.periodDays}
-        mode={cfg.planId ? "subscription" : "order"}
+        plans={[
+          {
+            code: "monthly",
+            name: SUBSCRIPTION_PLANS.monthly.name,
+            amountPaise: cfg.amountPaise,
+            periodDays: cfg.periodDays,
+            periodLabel: "month",
+            autoRenew: Boolean(cfg.planIds.monthly),
+          },
+          {
+            code: "starter_6m",
+            name: SUBSCRIPTION_PLANS.starter_6m.name,
+            amountPaise: SUBSCRIPTION_PLANS.starter_6m.amountPaise,
+            periodDays: SUBSCRIPTION_PLANS.starter_6m.periodDays,
+            periodLabel: "6 months",
+            savingsLabel: SUBSCRIPTION_PLANS.starter_6m.savingsLabel,
+            autoRenew: Boolean(cfg.planIds.starter_6m),
+          },
+        ]}
         configured={razorpayConfigured()}
         websiteUrl={siteUrl(ctx.tenantSlug, "/")}
         payments={data.payments}

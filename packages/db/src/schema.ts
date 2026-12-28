@@ -74,6 +74,7 @@ export const tenants = pgTable("tenants", {
   razorpayCustomerId: text("razorpay_customer_id"),
   razorpaySubscriptionId: text("razorpay_subscription_id"),
   razorpayPaymentId: text("razorpay_payment_id"),
+  trialStartedAt: timestamp("trial_started_at", { withTimezone: true }),
   subscriptionValidUntil: timestamp("subscription_valid_until", { withTimezone: true }),
   subscriptionUpdatedAt: timestamp("subscription_updated_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -92,6 +93,7 @@ export const subscriptionPayments = pgTable(
     amountPaise: integer("amount_paise").notNull().default(0),
     currency: text("currency").notNull().default("INR"),
     status: text("status").notNull(),
+    planCode: text("plan_code"),
     source: text("source").notNull().default("checkout"),
     periodEnd: timestamp("period_end", { withTimezone: true }),
     createdAt: createdAt(),
@@ -237,6 +239,8 @@ export const medicines = pgTable(
     packLabel: text("pack_label").notNull().default("strip"),
     looseAllowed: boolean("loose_allowed").notNull().default(true),
     minStock: integer("min_stock").notNull().default(0), // base units
+    inBuilt: boolean("in_built").notNull().default(false),
+    showOnWebsite: boolean("show_on_website").notNull().default(true),
     isActive: boolean("is_active").notNull().default(true),
     searchText: text("search_text").generatedAlwaysAs(
       sql`lower(name || ' ' || coalesce(generic, '') || ' ' || coalesce(strength, '') || ' ' || coalesce(manufacturer, ''))`,

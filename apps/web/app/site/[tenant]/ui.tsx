@@ -66,7 +66,11 @@ export function AddToCart({ slug, item, big }: { slug: string; item: StoreItem; 
   if (!item.orderable) {
     return (
       <span className="inline-flex h-9 items-center rounded-full bg-[#f3f5f9] px-3.5 text-[11px] font-bold tracking-wide text-[#7d879c] uppercase">
-        {item.schedule === "H1" || item.schedule === "X" ? "Store Only" : "Unavailable"}
+        {item.schedule === "H1" || item.schedule === "X"
+          ? "Store Only"
+          : item.availability === "IN_STOCK"
+            ? "At Store"
+            : "Unavailable"}
       </span>
     );
   }

@@ -375,11 +375,19 @@ export type ErrorCode =
   | "CONFLICT";
 
 // ---------------- Billing (Razorpay) ----------------
+export const PLAN_CODES = ["monthly", "starter_6m"] as const;
+export type PlanCode = (typeof PLAN_CODES)[number];
+
+export const RazorpayCheckoutInput = z.object({
+  planCode: z.enum(PLAN_CODES).default("monthly"),
+});
+
 export const RazorpayVerifyInput = z.object({
   razorpay_payment_id: z.string().min(4).max(120),
   razorpay_subscription_id: z.string().min(4).max(120).optional(),
   razorpay_order_id: z.string().min(4).max(120).optional(),
   razorpay_signature: z.string().min(16).max(256),
+  planCode: z.enum(PLAN_CODES).optional(),
 });
 
 export class AppError extends Error {

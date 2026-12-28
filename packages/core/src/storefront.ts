@@ -38,7 +38,7 @@ export async function publicStock(
     ? sql`AND m.id IN ${p.ids}`
     : q
       ? sql`AND (lower(m.name) LIKE ${q + "%"} OR m.search_text LIKE ${"%" + q + "%"} OR ${q} <% m.search_text)`
-      : sql`AND st.qty > 0`;
+      : sql`AND (st.qty > 0 OR m.in_built = true)`;
   const order = q ? sql`ORDER BY (lower(m.name) LIKE ${q + "%"}) DESC, word_similarity(${q}, m.search_text) DESC, m.name` : sql`ORDER BY m.name`;
   const list = await rows<{
     id: string;
@@ -51,29 +51,41 @@ export async function publicStock(
     units_per_pack: number;
     pack_label: string;
     loose_allowed: boolean;
+    in_built: boolean;
     qty: number | null;
     mrp_per_pack: string | null;
   }>(
     ex,
-    sql`SELECT m.id, m.name, m.generic, m.strength, m.manufacturer, m.category, m.schedule, m.units_per_pack, m.pack_label, m.loose_allowed,
-               st.qty::int AS qty, fefo.mrp_per_pack
+    sql`WITH st AS (
+          SELECT s.medicine_id, sum(s.qty_sellable)::int AS qty
+          FROM stock s
+          WHERE s.tenant_id = ${p.tenantId} AND s.branch_id = ${p.branchId} AND s.qty_sellable > 0 AND s.expiry_date >= ${date}
+          GROUP BY s.medicine_id
+        ), fefo AS (
+          SELECT DISTINCT ON (s.medicine_id) s.medicine_id, b.mrp_per_pack
+          FROM stock s JOIN batches b ON b.id = s.batch_id
+          WHERE s.tenant_id = ${p.tenantId} AND s.branch_id = ${p.branchId} AND s.qty_sellable > 0 AND s.expiry_date >= ${date}
+          ORDER BY s.medicine_id, b.expiry_date, b.created_at
+        )
+        SELECT m.id, m.name, m.generic, m.strength, m.manufacturer, m.category, m.schedule, m.units_per_pack, m.pack_label, m.loose_allowed, m.in_built,
+               st.qty, fefo.mrp_per_pack
         FROM medicines m
-        LEFT JOIN LATERAL (
-          SELECT sum(s.qty_sellable) AS qty FROM stock s
-          WHERE s.medicine_id = m.id AND s.branch_id = ${p.branchId} AND s.qty_sellable > 0 AND s.expiry_date >= ${date}
-        ) st ON true
-        LEFT JOIN LATERAL (
-          SELECT b.mrp_per_pack FROM stock s JOIN batches b ON b.id = s.batch_id
-          WHERE s.medicine_id = m.id AND s.branch_id = ${p.branchId} AND s.qty_sellable > 0 AND s.expiry_date >= ${date}
-          ORDER BY b.expiry_date, b.created_at LIMIT 1
-        ) fefo ON true
-        WHERE m.tenant_id = ${p.tenantId} AND m.is_active ${filter}
+        LEFT JOIN st ON st.medicine_id = m.id
+        LEFT JOIN fefo ON fefo.medicine_id = m.id
+        WHERE m.tenant_id = ${p.tenantId} AND m.is_active AND m.show_on_website = true ${filter}
         ${order}
         LIMIT ${p.limit ?? 40}`,
   );
   return list.map((r) => {
     const qty = r.qty ?? 0;
-    const availability: Availability = qty <= 0 ? "OUT_OF_STOCK" : qty <= p.fewLeftPacks * r.units_per_pack ? "FEW_LEFT" : "IN_STOCK";
+    const availability: Availability =
+      qty > 0
+        ? qty <= p.fewLeftPacks * r.units_per_pack
+          ? "FEW_LEFT"
+          : "IN_STOCK"
+        : r.in_built
+          ? "IN_STOCK"
+          : "OUT_OF_STOCK";
     return {
       id: r.id,
       name: r.name,

@@ -32,10 +32,10 @@ export default async function StoreLayout({ children, params }: { children: Reac
           </div>
           <h1 className="text-xl font-bold text-slate-900">{store.name}</h1>
           <p className="mt-2 text-sm text-slate-600">
-            This online pharmacy website is temporarily unavailable because the store&apos;s subscription is not active.
+            This online pharmacy website is currently hidden until the store completes its <b>3-day free trial AutoPay setup</b> or monthly recurring subscription.
           </p>
           <p className="mt-4 text-xs text-slate-500">
-            If you are the store owner, please log in and complete payment under <b>Billing &amp; Plan</b> to restore your website and QR link immediately.
+            If you are the store owner, please log in and go to <b>Billing &amp; Plan</b> to complete AutoPay trial setup or renew your subscription.
           </p>
         </div>
       </div>

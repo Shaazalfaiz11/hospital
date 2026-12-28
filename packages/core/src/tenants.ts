@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { SlugSchema, type CategoryInput, type MedicineInput, type OpeningStockRow, type SignupInput, type StaffInput, type SupplierInput } from "@medstore/contracts";
 import { one, rows, s, sql, withSystem, type Executor, type Tx } from "@medstore/db";
 import { AppError, assert, audit, today, uuidv7, type Ctx } from "./common";
+import { BUILT_IN_MEDICINES_240 } from "./catalog-240";
 import { hashSecret } from "./crypto";
 import { isSubscriptionActive, subscriptionGateEnabled } from "./razorpay";
 import { moveStock } from "./stock";
@@ -254,6 +255,77 @@ export async function seedDefaultCategories(tx: Tx, ctx: Ctx) {
   }
   await audit(tx, ctx, "category.seed_defaults", "category", null, null, { added });
   return { added };
+}
+
+/**
+ * Loads the curated 240 Indian medicines catalog for this pharmacy (idempotent).
+ * Items start with in_built = true and show_on_website = false so the owner
+ * explicitly toggles Present (Yes) / Not Present (No) for customer site display.
+ */
+export async function loadBuiltInMedicines(tx: Tx, ctx: Ctx) {
+  await seedDefaultCategories(tx, ctx);
+  const existing = await rows<{ key: string }>(
+    tx,
+    sql`SELECT lower(name) AS key FROM medicines WHERE tenant_id = ${ctx.tenantId}`,
+  );
+  const existingSet = new Set(existing.map((r) => r.key));
+  const toInsert = BUILT_IN_MEDICINES_240.filter((m) => !existingSet.has(m.name.toLowerCase()));
+
+  if (toInsert.length > 0) {
+    const CHUNK = 60;
+    for (let i = 0; i < toInsert.length; i += CHUNK) {
+      const slice = toInsert.slice(i, i + CHUNK);
+      await tx.insert(s.medicines).values(
+        slice.map((m) => ({
+          id: uuidv7(),
+          tenantId: ctx.tenantId,
+          name: m.name,
+          generic: m.generic,
+          strength: m.strength,
+          manufacturer: m.manufacturer,
+          category: m.category,
+          hsn: m.hsn,
+          gstRate: m.gstRate,
+          schedule: m.schedule,
+          unitsPerPack: m.unitsPerPack,
+          packLabel: m.packLabel,
+          looseAllowed: m.looseAllowed,
+          minStock: 0,
+          inBuilt: true,
+          showOnWebsite: false,
+          isActive: true,
+        })),
+      );
+    }
+    await audit(tx, ctx, "medicine.load_builtin", "tenant", ctx.tenantId, null, { added: toInsert.length });
+  }
+  return { added: toInsert.length, total: BUILT_IN_MEDICINES_240.length };
+}
+
+/** Toggles whether a single medicine is shown on the customer website (Present / Not Present). */
+export async function setMedicineWebsiteVisible(tx: Tx, ctx: Ctx, medicineId: string, showOnWebsite: boolean) {
+  const updated = await one<{ id: string }>(
+    tx,
+    sql`UPDATE medicines SET show_on_website = ${showOnWebsite}
+        WHERE tenant_id = ${ctx.tenantId} AND id = ${medicineId}
+        RETURNING id`,
+  );
+  assert(updated, "NOT_FOUND", "Medicine not found", 404);
+  await audit(tx, ctx, showOnWebsite ? "medicine.website_show" : "medicine.website_hide", "medicine", medicineId);
+  return { ok: true, showOnWebsite };
+}
+
+/** Bulk toggles Present (Yes) / Not Present (No) for built-in medicines (optionally scoped to one category). */
+export async function bulkSetBuiltInWebsite(tx: Tx, ctx: Ctx, showOnWebsite: boolean, category?: string | null) {
+  const catFilter = category?.trim() ? sql`AND lower(trim(coalesce(category, ''))) = lower(${category.trim()})` : sql``;
+  const res = await tx.execute(
+    sql`UPDATE medicines
+        SET show_on_website = ${showOnWebsite}
+        WHERE tenant_id = ${ctx.tenantId} AND in_built = true AND is_active = true ${catFilter}`,
+  );
+  const count = res.rowCount ?? 0;
+  await audit(tx, ctx, "medicine.bulk_website_toggle", "tenant", ctx.tenantId, null, { showOnWebsite, category: category ?? null, count });
+  return { ok: true, count };
 }
 
 export async function saveSupplier(tx: Tx, ctx: Ctx, input: z.infer<typeof SupplierInput>, id?: string | null) {
