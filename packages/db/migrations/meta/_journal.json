@@ -43,6 +43,13 @@
       "when": 1798263000000,
       "tag": "0005_google_review",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798430000000,
+      "tag": "0006_catalog_and_trial",
+      "breakpoints": true
     }
   ]
 }
